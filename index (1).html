@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<!--
+  ===== 제작 요구사항 및 확인 방법 =====
+  [프롬프트 1] 대학생 Lee Mengru(이몽여 / 李梦汝) 포트폴리오
+   - 학교: 한국 가톨릭대학교 경영학과 / 관심: 책 읽기 · 음악 듣기 · 드라마 보기
+   - 소개 옆에 여학생 자화상 인라인 SVG 배치
+   - 구성: 자기소개 · 프로젝트 3개 · 보유 기술 · 활동 기록 · 연락처
+   - 단일 index.html (HTML/CSS/JS 내장), 크림색·짙은녹색, PC·모바일 대응
+   - 메뉴 이동과 “상세보기” 동작 확인, 모든 경험은 가상이며 mailto:seoha@example.com 사용
+  [프롬프트 2] 작업실 일러스트
+   - 인라인 SVG: 듀얼 모니터 · 둥근 캐릭터 · 나무 책상 · 식물 · 머그컵
+   - 별도 .scene-motion 요소로 감쌈, 외부 이미지·사진·로고 없음
+   - 모바일에서 그림이 글 아래로 배치되고, 본문·버튼을 가리지 않음, 그림 설명 문구 포함
+  [프롬프트 3] 작은 동적 효과
+   - 7초 주기로 약 5px 상하 부유 / 마우스 기울기 최대 4도 / 스크롤 시 최대 20px 위로 이동
+   - requestAnimationFrame 시간 기반, 터치 환경에서는 마우스 추적 끔
+   - 정지 버튼, prefers-reduced-motion 지원, 탭 숨김 시 정지, 본문·버튼 기능 유지
+  [추가] 한국어 · English · 中文 3개 언어 전환
+  [확인 방법]
+   1) 브라우저에서 index.html 열기: 메뉴 클릭 시 섹션 이동, 각 카드 “상세보기” 모달이 열리고 닫히는지 확인
+   2) 상단 언어 버튼(KO / EN / 中文)을 바꾸면 모든 문구가 해당 언어로 바뀌는지 확인
+   3) 화면 폭을 줄여 모바일로: 일러스트가 글 아래로 배치되고 텍스트·버튼이 잘리거나 가려지지 않는지 확인
+   4) 마우스로 그림 영역을 움직이며 기울기와 부유를 확인; “움직임 멈춤/다시 시작” 버튼 동작 확인
+   5) 탭을 다른 곳으로 전환하면 애니메이션이 멈추고, 다시 돌아오면 재개되는지 확인
+   6) OS 설정에서 “화면 동작 줄이기”를 켜면 모든 움직임이 꺼지는지 확인
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lee Mengru Portfolio</title>
+  <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+  <style>
+    /* ===== 기본 변수 (크림+녹색 베이스, 더 선명한 포인트 컬러) ===== */
+    :root {
+      --cream: #fbf6ea;
+      --cream-2: #fffdf8;
+      --cream-3: #f4ead0;
+      --green: #2f8f57;
+      --green-dark: #1b5e38;
+      --green-soft: #dcefdc;
+      --mint: #8fe0b6;
+      --gold: #f5b942;
+      --rose: #f7a8b0;
+      --sky: #8fcfe8;
+      --lav: #c9b8f0;
+      --ink: #28281f;
+      --muted: #6d6857;
+      --line: #e6d8b4;
+      --radius: 22px;
+      --shadow: 0 14px 34px rgba(35, 90, 55, 0.16);
+      --shadow-soft: 0 6px 18px rgba(35, 90, 55, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Noto Sans KR", "Noto Sans SC", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background:
+        radial-gradient(900px 500px at 88% -8%, rgba(143, 224, 182, 0.28), transparent 60%),
+        radial-gradient(700px 420px at -10% 30%, rgba(245, 185, 66, 0.20), transparent 55%),
+        linear-gradient(180deg, var(--cream) 0%, var(--cream-3) 100%);
+      color: var(--ink);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--green); }
+
+    .wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 22px;
+      position: relative;
+    }
+
+    /* ===== 배경 장식 반구 (느리게 부유) ===== */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(42px);
+      opacity: 0.5;
+      pointer-events: none;
+      z-index: 0;
+      animation: blobFloat 12s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 320px; height: 320px; background: var(--mint); top: -80px; right: -60px; }
+    .blob-2 { width: 260px; height: 260px; background: var(--gold); bottom: 10%; left: -90px; animation-delay: -4s; }
+    .blob-3 { width: 220px; height: 220px; background: var(--rose); top: 40%; right: -80px; animation-delay: -8s; }
+
+    @keyframes blobFloat {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(30px, -28px) scale(1.08); }
+    }
+
+    /* ===== 배경 낙하 꽃잎 ===== */
+    .petal {
+      position: fixed;
+      top: -40px;
+      left: 0;
+      pointer-events: none;
+      z-index: 0;
+      animation: petalFall var(--dur, 16s) linear var(--delay, 0s) infinite;
+    }
+    .petal-inner {
+      width: var(--size, 14px);
+      height: calc(var(--size, 14px) * 0.82);
+      background: var(--petal-color, #f7a8b0);
+      border-radius: 50% 50% 50% 4px;
+      opacity: 0.78;
+      animation: petalSway var(--sway, 4s) ease-in-out infinite alternate;
+    }
+    @keyframes petalFall {
+      0%   { transform: translateY(-40px); opacity: 0; }
+      10%  { opacity: 0.78; }
+      88%  { opacity: 0.78; }
+      100% { transform: translateY(105vh); opacity: 0; }
+    }
+    @keyframes petalSway {
+      from { transform: translateX(-16px) rotate(0deg); }
+      to   { transform: translateX(16px) rotate(180deg); }
+    }
+
+    /* ===== 상단 메뉴 ===== */
+    header.nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(251, 246, 234, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 22px;
+      max-width: 1000px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 900;
+      color: var(--green-dark);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px var(--green-soft);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+    nav.menu ul {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+
+    nav.menu a {
+      text-decoration: none;
+      font-size: 0.95rem;
+      color: var(--ink);
+      padding: 6px 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    nav.menu a:hover,
+    nav.menu a:focus-visible {
+      color: var(--green);
+      border-bottom-color: var(--green);
+    }
+
+    /* ===== 언어 전환 버튼 ===== */
+    .lang-switch {
+      display: flex;
+      gap: 6px;
+      background: var(--green-soft);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .lang-switch button {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .lang-switch button.active {
+      background: var(--green);
+      color: #fff;
+    }
+
+    /* ===== 히어로 ===== */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 34px;
+      align-items: center;
+      padding: 56px 0 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero .eyebrow {
+      display: inline-block;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 2.2rem;
+      background: linear-gradient(120deg, var(--green-dark) 20%, var(--green) 60%, #46b878);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: var(--green-dark);
+      margin-bottom: 12px;
+      line-height: 1.35;
+      font-weight: 900;
+    }
+
+    .hero .sub {
+      color: var(--muted);
+      margin-bottom: 20px;
+      max-width: 46ch;
+    }
+
+    .hero .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .chip {
+      background: var(--cream-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 7px 13px;
+      font-size: 0.88rem;
+      box-shadow: var(--shadow-soft);
+      animation: chipIn 0.6s ease both;
+    }
+    .chip:nth-child(2) { animation-delay: 0.1s; }
+    .chip:nth-child(3) { animation-delay: 0.2s; }
+
+    @keyframes chipIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--green), #46b878);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      background: linear-gradient(135deg, var(--green-dark), var(--green));
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--green);
+    }
+
+    /* ===== 작업실 일러스트 (.scene-motion) ===== */
+    .scene-motion {
+      position: relative;
+      background: var(--cream-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .scene-motion::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(200px 160px at 90% 10%, rgba(143, 224, 182, 0.28), transparent 70%),
+        radial-gradient(180px 150px at 10% 90%, rgba(245, 185, 66, 0.20), transparent 70%);
+      pointer-events: none;
+    }
+
+    .scene-art { will-change: transform; position: relative; }
+    .scene-art svg { display: block; width: 100%; height: auto; }
+
+    /* SVG 내부 미세 움직임 */
+    .steam { animation: steamUp 3s ease-in-out infinite; opacity: 0; }
+    .steam.s2 { animation-delay: 1.5s; }
+    @keyframes steamUp {
+      0%   { opacity: 0; transform: translateY(2px); }
+      40%  { opacity: 0.8; }
+      100% { opacity: 0; transform: translateY(-6px); }
+    }
+    .leaf { transform-origin: 265px 150px; animation: leafSway 5s ease-in-out infinite alternate; }
+    @keyframes leafSway {
+      from { transform: rotate(-3deg); }
+      to   { transform: rotate(3deg); }
+    }
+
+    /* ===== 자화상 미세 움직임 ===== */
+    .blink { transform-box: fill-box; transform-origin: center; animation: blink 4.2s ease-in-out infinite; }
+    @keyframes blink {
+      0%, 93%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.12); }
+    }
+    .hair { transform-origin: 160px 70px; animation: hairSway 5s ease-in-out infinite alternate; }
+    @keyframes hairSway {
+      from { transform: rotate(-2deg); }
+      to   { transform: rotate(2deg); }
+    }
+    .cheek { animation: cheekPulse 3.4s ease-in-out infinite; }
+    @keyframes cheekPulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.8; }
+    }
+
+    .scene-caption {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      position: relative;
+    }
+
+    .motion-toggle {
+      margin-top: 12px;
+      position: relative;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .motion-toggle:hover, .motion-toggle:focus-visible { background: #cfe6cf; }
+
+    /* ===== 섹션 공통 ===== */
+    section { padding: 40px 0; position: relative; z-index: 1; }
+
+    section h2 {
+      font-size: 1.6rem;
+      background: linear-gradient(120deg, var(--green-dark), var(--green));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: var(--green-dark);
+      margin-bottom: 8px;
+      font-weight: 900;
+    }
+
+    section .section-desc {
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    /* 스크롤 등장 애니메이션 */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ===== 프로젝트 카드 ===== */
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--cream-2);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--green);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:nth-child(2) { border-top-color: var(--gold); }
+    .card:nth-child(3) { border-top-color: var(--rose); }
+
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+
+    .card h3 { font-size: 1.08rem; color: var(--green-dark); line-height: 1.4; }
+
+    .card .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag {
+      font-size: 0.78rem;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      border-radius: 8px;
+      padding: 3px 9px;
+    }
+
+    .card p { font-size: 0.92rem; color: var(--muted); }
+
+    .card .btn { margin-top: auto; align-self: flex-start; }
+
+    /* ===== 역량 ===== */
+    .skill-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .skill-item {
+      background: var(--cream-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .skill-item:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+
+    .skill-item h3 { font-size: 1rem; color: var(--green-dark); margin-bottom: 6px; }
+    .skill-item p { font-size: 0.9rem; color: var(--muted); }
+
+    /* ===== 활동 타임라인 ===== */
+    .timeline { list-style: none; display: flex-direction: column; display: flex; gap: 16px; }
+
+    .timeline li {
+      background: var(--cream-2);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--green);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .timeline .period {
+      font-size: 0.82rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .timeline h3 { font-size: 1rem; color: var(--green-dark); margin: 4px 0; }
+    .timeline p { font-size: 0.9rem; color: var(--muted); }
+
+    /* ===== 연락 ===== */
+    .contact-box {
+      background: linear-gradient(135deg, var(--green-dark), var(--green) 60%, #46b878);
+      color: #f3ecda;
+      border-radius: var(--radius);
+      padding: 30px;
+      box-shadow: var(--shadow);
+    }
+
+    .contact-box h2 { color: #fff; }
+    .contact-box a { color: #ffe9b8; font-weight: 500; }
+
+    .notice {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #d7e6d8;
+    }
+
+    footer {
+      padding: 26px 0 40px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== 상세보기 모달 ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 40, 30, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--cream-2);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      animation: modalIn 0.25s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal h3 { color: var(--green-dark); margin-bottom: 12px; }
+
+    .modal .detail-block { margin-bottom: 14px; }
+    .modal .detail-block h4 {
+      font-size: 0.9rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .modal .detail-block p { font-size: 0.92rem; color: var(--ink); }
+
+    .modal-close { margin-top: 10px; }
+
+    /* ===== 반응형 ===== */
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding: 36px 0 24px; }
+      .hero-art { order: 2; } /* 모바일에서 일러스트를 글 아래에 배치 */
+      .project-grid { grid-template-columns: 1fr; }
+      .skill-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .nav-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .hero h1 { font-size: 1.6rem; }
+      .project-grid { grid-template-columns: 1fr; }
+      .blob { opacity: 0.25; }
+    }
+
+    /* ===== 접근성: 움직임 줄이기 ===== */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .scene-art { transform: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 배경 장식 -->
+  <div class="blob blob-1" aria-hidden="true"></div>
+  <div class="blob blob-2" aria-hidden="true"></div>
+  <div class="blob blob-3" aria-hidden="true"></div>
+
+  <!-- ===== 상단 메뉴 ===== -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand"><span class="brand-dot"></span><span data-i18n="brand">Lee Mengru · Portfolio</span></div>
+      <div class="nav-right">
+        <nav class="menu" aria-label="주요 메뉴">
+          <ul>
+            <li><a href="#intro" data-i18n="nav.intro">소개</a></li>
+            <li><a href="#projects" data-i18n="nav.projects">프로젝트</a></li>
+            <li><a href="#skills" data-i18n="nav.skills">역량</a></li>
+            <li><a href="#activities" data-i18n="nav.activities">활동</a></li>
+            <li><a href="#contact" data-i18n="nav.contact">연락</a></li>
+          </ul>
+        </nav>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="ko" class="active">KO</button>
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="zh">中文</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ===== 소개 ===== -->
+    <section id="intro" class="hero">
+      <div class="hero-text reveal visible">
+        <span class="eyebrow" data-i18n="hero.eyebrow">경영학과 · 가톨릭대학교</span>
+        <h1><span data-i18n="hero.title1">안녕하세요, 저는</span><br><span data-i18n="hero.title2">이몽여입니다.</span></h1>
+        <p class="sub" data-i18n="hero.sub">한국 가톨릭대학교 경영학과에 재학 중인 학생입니다.</p>
+        <div class="meta">
+          <span class="chip" data-i18n="chip.interest">책 읽기</span>
+          <span class="chip" data-i18n="chip.company">음악 듣기</span>
+          <span class="chip" data-i18n="chip.tools">드라마 보기</span>
+        </div>
+        <a class="btn" href="#projects" data-i18n="hero.cta">프로젝트 보기</a>
+      </div>
+
+      <!-- 작업실 일러스트: 별도 .scene-motion 요소로 감쌈 -->
+      <div class="hero-art">
+        <div class="scene-motion" aria-label="데이터 작업실 일러스트">
+          <div class="scene-art">
+            <svg viewBox="0 0 320 240" role="img" aria-label="책 읽기, 음악 듣기, 드라마 보기를 좋아하는 여학생 자화상">
+              <defs>
+                <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#2e4a30" flood-opacity="0.18"/>
+                </filter>
+              </defs>
+
+              <!-- 배경 원 -->
+              <circle cx="160" cy="120" r="95" fill="#dcefdc"/>
+              <circle cx="160" cy="120" r="95" fill="none" stroke="#8fe0b6" stroke-width="3" opacity="0.6"/>
+
+              <!-- 옷 -->
+              <path d="M106 214 C106 178 132 162 160 162 C188 162 214 178 214 214 Z" fill="#2f8f57" filter="url(#softShadow)"/>
+              <path d="M146 164 L160 178 L174 164" fill="none" stroke="#fffdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- 뒤쪽 머리카락 (살랑이는 애니메이션) -->
+              <g class="hair">
+                <path d="M160 52 C120 52 100 82 100 118 C100 150 110 174 120 180 L120 150 C114 132 114 108 124 92 C134 76 148 70 160 70 C172 70 186 76 196 92 C206 108 206 132 200 150 L200 180 C210 174 220 150 220 118 C220 82 200 52 160 52 Z" fill="#4a352a"/>
+              </g>
+
+              <!-- 얼굴 -->
+              <circle cx="160" cy="112" r="40" fill="#f6d3b8"/>
+
+              <!-- 앞머리 -->
+              <path d="M120 110 C120 80 138 66 160 66 C182 66 200 80 200 110 C190 92 178 88 160 88 C142 88 130 92 120 110 Z" fill="#4a352a"/>
+              <!-- 옆 머리카락 -->
+              <path d="M120 102 C112 118 112 142 118 158 L130 150 C125 134 125 116 131 104 Z" fill="#4a352a"/>
+              <path d="M200 102 C208 118 208 142 202 158 L190 150 C195 134 195 116 189 104 Z" fill="#4a352a"/>
+
+              <!-- 리본 -->
+              <g fill="#f7a8b0">
+                <path d="M160 64 L146 54 L146 74 Z"/>
+                <path d="M160 64 L174 54 L174 74 Z"/>
+                <circle cx="160" cy="64" r="5" fill="#e8848f"/>
+              </g>
+
+              <!-- 눈 (깜빡이는 애니메이션) -->
+              <circle class="blink" cx="147" cy="112" r="3.6" fill="#28281f"/>
+              <circle class="blink" cx="173" cy="112" r="3.6" fill="#28281f"/>
+              <!-- 눈썹 -->
+              <line x1="140" y1="100" x2="152" y2="98" stroke="#4a352a" stroke-width="2" stroke-linecap="round"/>
+              <line x1="168" y1="98" x2="180" y2="100" stroke="#4a352a" stroke-width="2" stroke-linecap="round"/>
+
+              <!-- 볼 (부드럽게 색이 변하는 애니메이션) -->
+              <circle class="cheek" cx="138" cy="124" r="6" fill="#f7a8b0"/>
+              <circle class="cheek" cx="182" cy="124" r="6" fill="#f7a8b0"/>
+
+              <!-- 입 -->
+              <path d="M152 126 Q160 133 168 126" stroke="#c26a5a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="scene-caption" data-i18n="scene.caption">그림은 듀얼 모니터 앞에서 데이터를 정리하는 둥근 캐릭터, 나무 책상, 식물, 머그컵으로 구성한 저의 작업실입니다. 외부 이미지 없이 인라인 SVG로 그렸습니다.</p>
+          <button class="motion-toggle" type="button" aria-pressed="false" id="motionToggle" data-i18n="motion.pause">움직임 멈춤</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 프로젝트 ===== -->
+    <section id="projects">
+      <h2 class="reveal" data-i18n="sec.projects.title">프로젝트</h2>
+      <p class="section-desc reveal" data-i18n="sec.projects.desc">문제 · 역할 · 방법과 결과 · 배움을 기준으로 정리했습니다. 카드의 “상세보기”로 내용을 확인할 수 있습니다.</p>
+      <div class="project-grid" id="projectGrid"><!-- JS로 렌더링 --></div>
+    </section>
+
+    <!-- ===== 역량 ===== -->
+    <section id="skills">
+      <h2 class="reveal" data-i18n="sec.skills.title">역량</h2>
+      <p class="section-desc reveal" data-i18n="sec.skills.desc">도구와 실제 사용 경험을 기준으로 정리했습니다.</p>
+      <div class="skill-grid" id="skillGrid"><!-- JS로 렌더링 --></div>
+    </section>
+
+    <!-- ===== 활동 ===== -->
+    <section id="activities">
+      <h2 class="reveal" data-i18n="sec.activities.title">활동 기록</h2>
+      <p class="section-desc reveal" data-i18n="sec.activities.desc">기간 · 역할 · 배운 점을 기준으로 정리했습니다.</p>
+      <ul class="timeline" id="activityList"><!-- JS로 렌더링 --></ul>
+    </section>
+
+    <!-- ===== 연락 ===== -->
+    <section id="contact">
+      <div class="contact-box reveal">
+        <h2 data-i18n="sec.contact.title">연락</h2>
+        <p><span data-i18n="contact.emailLabel">이메일</span>: <a href="mailto:seoha@example.com">seoha@example.com</a></p>
+        <p class="notice" data-i18n="contact.notice">공개 페이지에는 학번, 집주소, 비밀번호, API 키를 올리지 않습니다. 본 페이지의 모든 경험·수상·기간은 수업 연습을 위한 가상 설정입니다.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer data-i18n="footer">© 2026 李梦汝 · Portfolio Lab 练习页面。</footer>
+
+  <!-- ===== 상세보기 모달 ===== -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <button class="btn ghost modal-close" type="button" id="modalClose" data-i18n="modal.close">닫기</button>
+    </div>
+  </div>
+
+  <script>
+    /* ===== 다국어 사전 (ko / en / zh) ===== */
+    const I18N = {
+      ko: {
+        "brand": "이몽여 · 포트폴리오",
+        "nav.intro": "소개", "nav.projects": "프로젝트", "nav.skills": "역량",
+        "nav.activities": "활동", "nav.contact": "연락",
+        "hero.eyebrow": "경영학과 · 가톨릭대학교",
+        "hero.title1": "안녕하세요, 저는",
+        "hero.title2": "이몽여입니다.",
+        "hero.sub": "한국 가톨릭대학교 경영학과에 재학 중인 학생입니다.",
+        "chip.interest": "책 읽기",
+        "chip.company": "음악 듣기",
+        "chip.tools": "드라마 보기",
+        "hero.cta": "프로젝트 보기",
+        "scene.caption": "그림은 책 읽기, 음악 듣기, 드라마 보기를 좋아하는 저의 귀여운 자화상입니다. 외부 이미지 없이 인라인 SVG로 그렸습니다.",
+        "motion.pause": "움직임 멈춤", "motion.resume": "움직임 다시 시작",
+        "sec.projects.title": "프로젝트",
+        "sec.projects.desc": "문제 · 역할 · 방법과 결과 · 배움을 기준으로 정리했습니다. 카드의 “상세보기”로 내용을 확인할 수 있습니다.",
+        "sec.skills.title": "역량", "sec.skills.desc": "도구와 실제 사용 경험을 기준으로 정리했습니다.",
+        "sec.activities.title": "활동 기록", "sec.activities.desc": "기간 · 역할 · 배운 점을 기준으로 정리했습니다.",
+        "sec.contact.title": "연락", "contact.emailLabel": "이메일",
+        "contact.notice": "공개 페이지에는 학번, 집주소, 비밀번호, API 키를 올리지 않습니다. 본 페이지의 모든 경험·수상·기간은 수업 연습을 위한 가상 설정입니다.",
+        "footer": "© 2026 이몽여 · Portfolio Lab 연습용 페이지입니다.",
+        "modal.close": "닫기", "modal.detail": "상세보기",
+        "projects": {
+          p1: {
+            title: "별숲 캠퍼스 전력 수요 예측",
+            tags: ["Python", "Pandas", "SQL", "시계열 분석"],
+            desc: "캠퍼스 건물의 시간대별 전력 사용량 패턴을 정리하고, 피크 시간대와 평일·주말 차이를 확인한 대회 프로젝트입니다.",
+            blocks: [
+              ["문제와 역할", "별숲 캠퍼스 건물의 시간대별 전력 사용량이 들쭉날쭉해서 앞으로 필요한 전력을 예측하는 과제에 참여했습니다. 데이터 정리와 요일·시간대별 패턴 분석을 맡았습니다."],
+              ["방법과 결과", "Python(Pandas)과 SQL로 사용량 데이터를 정리하고, 요일·시간대·기온과의 관계를 표로 정리했습니다. 피크 시간대와 평일/주말 차이를 확인했습니다."],
+              ["배움과 근거", "데이터를 그대로 보는 것보다 기준을 나눠 보면 패턴이 보인다는 것을 배웠습니다. 결과는 대회 발표 자료로 정리했습니다."]
+            ]
+          },
+          p2: {
+            title: "여울데이터랩 인턴십 — 고객 행동 데이터 정리",
+            tags: ["SQL", "데이터 정제", "보고서 작성"],
+            desc: "흩어진 서비스 이용 기록을 SQL로 집계해, 보고서에 넣을 수 있는 요약 표를 만드는 작업을 지원했습니다.",
+            blocks: [
+              ["문제와 역할", "서비스 이용 기록이 흩어져 있어 이용 흐름을 한눈에 보기 어려웠습니다. SQL로 이용 기록을 집계하고 요약 표를 만드는 작업을 지원했습니다."],
+              ["방법과 결과", "반복 집계 코드를 정리해 보고서에 넣을 수 있는 표를 생성했고, 집계 기준이 바뀔 때마다 표가 맞게 나오는지 확인했습니다."],
+              ["배움과 근거", "실제 데이터는 결측치와 형식 차이가 많아 정제 단계가 중요하다는 것을 배웠습니다. 작업 결과는 인턴 보고서에 반영했습니다."]
+            ]
+          },
+          p3: {
+            title: "도담스터디 — 경영정보 개념·데이터 정리",
+            tags: ["경영정보학", "스터디", "발표"],
+            desc: "전공 개념을 데이터 사례와 연결해 이해하기 위해, 매주 자료를 정리하고 간단한 실습 데이터를 함께 다뤘습니다.",
+            blocks: [
+              ["문제와 역할", "전공 개념이 데이터 사례와 연결되지 않아 어려움을 느껴 스터디를 시작했습니다. 자료를 정리하고 예시 데이터를 공유하는 역할을 맡았습니다."],
+              ["방법과 결과", "매주 개념을 표로 정리하고 간단한 실습 데이터를 함께 다뤘으며, 주제별로 발표를 나눠 진행했습니다."],
+              ["배움과 근거", "설명하고 공유하는 과정에서 개념을 더 단단히 다질 수 있었습니다. 스터디 자료는 공유 문서로 정리했습니다."]
+            ]
+          }
+        },
+        "skills": [
+          { title: "Python", desc: "Pandas로 데이터를 정리하고 기초 통계와 패턴을 확인하는 연습을 했습니다." },
+          { title: "SQL", desc: "테이블 조회, 집계, 조인으로 이용 기록을 정리하고 요약 표를 생성할 수 있습니다." },
+          { title: "데이터 시각화", desc: "표와 간단한 그래프로 시간대·요일별 패턴을 정리해 전달하는 연습을 했습니다." },
+          { title: "보고서·협업", desc: "결과를 글과 표로 정리하고, 스터디·대회에서 역할을 나눠 진행한 경험이 있습니다." }
+        ],
+        "activities": [
+          { period: "2025.03 – 2025.12", title: "도담스터디", desc: "전공 개념 스터디 자료를 정리하고, 예시 데이터를 함께 공유하는 역할을 맡았습니다." },
+          { period: "2026.01 – 2026.02", title: "여울데이터랩 인턴", desc: "고객 행동 데이터 집계를 지원하며, 결측치와 형식 차이 등 실제 데이터 정제의 중요성을 배웠습니다." },
+          { period: "2026.05", title: "별숲데이터챌린지 참가", desc: "캠퍼스 전력 수요 예측 주제로 발표했습니다. 수상 내역은 연습용 가상 설정입니다." }
+        ]
+      },
+
+      en: {
+        "brand": "Lee Mengru · Portfolio",
+        "nav.intro": "About", "nav.projects": "Projects", "nav.skills": "Skills",
+        "nav.activities": "Activities", "nav.contact": "Contact",
+        "hero.eyebrow": "Business Administration · Catholic University of Korea",
+        "hero.title1": "Hi, I'm",
+        "hero.title2": "Lee Mengru.",
+        "hero.sub": "I am a Business Administration student at the Catholic University of Korea.",
+        "chip.interest": "Reading",
+        "chip.company": "Listening to Music",
+        "chip.tools": "Watching TV Dramas",
+        "hero.cta": "View Projects",
+        "scene.caption": "A cute self-portrait of me who loves reading, listening to music, and watching dramas. Drawn inline in SVG, with no external images.",
+        "motion.pause": "Pause motion", "motion.resume": "Resume motion",
+        "sec.projects.title": "Projects",
+        "sec.projects.desc": "Organized by problem, role, method & results, and takeaways. Use “Details” on each card to see more.",
+        "sec.skills.title": "Skills", "sec.skills.desc": "Based on tools and hands-on experience.",
+        "sec.activities.title": "Activities", "sec.activities.desc": "Organized by period, role, and what I learned.",
+        "sec.contact.title": "Contact", "contact.emailLabel": "Email",
+        "contact.notice": "I do not share student ID, home address, passwords, or API keys on public pages. All experiences, awards, and dates on this page are fictional practice settings.",
+        "footer": "© 2026 Lee Mengru · Portfolio Lab practice page.",
+        "modal.close": "Close", "modal.detail": "Details",
+        "projects": {
+          p1: {
+            title: "Byeolsup Campus Power Demand Forecasting",
+            tags: ["Python", "Pandas", "SQL", "Time Series"],
+            desc: "A competition project that summarized hourly power usage patterns across campus buildings and compared peak hours with weekday/weekend differences.",
+            blocks: [
+              ["Problem & Role", "Buildings showed fluctuating hourly power usage, so I joined a task to forecast future demand. I handled data cleaning and weekday/hourly pattern analysis."],
+              ["Method & Results", "I cleaned usage data with Python (Pandas) and SQL, summarized relationships with weekday, hour, and temperature in tables, and identified peak-hour and weekday/weekend gaps."],
+              ["Takeaway & Evidence", "I learned that splitting data by criteria reveals patterns that raw data hides. Results were compiled into competition presentation materials."]
+            ]
+          },
+          p2: {
+            title: "Yeoul Data Lab Internship — Customer Behavior Data",
+            tags: ["SQL", "Data Cleaning", "Report Writing"],
+            desc: "I helped aggregate scattered service usage records with SQL and build summary tables for reports.",
+            blocks: [
+              ["Problem & Role", "Service usage records were scattered and hard to read as a flow. I supported aggregating records with SQL and producing summary tables."],
+              ["Method & Results", "I organized repeated aggregation code to generate tables for reports and verified the tables stayed correct whenever criteria changed."],
+              ["Takeaway & Evidence", "Real data has many missing values and format differences, so cleaning matters most. My results were included in the internship report."]
+            ]
+          },
+          p3: {
+            title: "Dodam Study Group — MIS Concepts & Data Notes",
+            tags: ["MIS", "Study Group", "Presentation"],
+            desc: "To connect major concepts with real data cases, I organized weekly notes and worked through simple practice datasets.",
+            blocks: [
+              ["Problem & Role", "Major concepts felt disconnected from data cases, so we started a study group. I organized materials and shared sample data."],
+              ["Method & Results", "Each week we summarized concepts in tables, worked through small practice datasets, and split presentations by topic."],
+              ["Takeaway & Evidence", "Explaining and sharing helped me solidify the concepts. Study notes were kept in a shared document."]
+            ]
+          }
+        },
+        "skills": [
+          { title: "Python", desc: "Practiced cleaning data with Pandas and checking basic statistics and patterns." },
+          { title: "SQL", desc: "Can query tables, aggregate, and join records to produce summary tables." },
+          { title: "Data Visualization", desc: "Practiced summarizing hourly/weekly patterns in tables and simple charts for communication." },
+          { title: "Reporting & Collaboration", desc: "Experience organizing results into writing and tables, and dividing roles in study groups and competitions." }
+        ],
+        "activities": [
+          { period: "2025.03 – 2025.12", title: "Dodam Study Group", desc: "Organized study materials for major concepts and shared sample datasets with members." },
+          { period: "2026.01 – 2026.02", title: "Yeoul Data Lab Intern", desc: "Supported customer behavior data aggregation and learned why cleaning missing values and format differences matters." },
+          { period: "2026.05", title: "Byeolsup Data Challenge", desc: "Presented on the campus power demand forecasting topic. Awards are fictional practice settings." }
+        ]
+      },
+
+      zh: {
+        "brand": "李梦汝 · 作品集",
+        "nav.intro": "简介", "nav.projects": "项目", "nav.skills": "技能",
+        "nav.activities": "活动", "nav.contact": "联系",
+        "hero.eyebrow": "经营学科 · 韩国加图立大学",
+        "hero.title1": "你好，我是",
+        "hero.title2": "李梦汝。",
+        "hero.sub": "我是韩国加图立大学经营学科的学生。",
+        "chip.interest": "读书",
+        "chip.company": "听音乐",
+        "chip.tools": "看电视剧",
+        "hero.cta": "查看项目",
+        "scene.caption": "这是喜欢读书、听音乐、看电视剧的我的可爱自画像。全部用内联 SVG 绘制，没有使用外部图片。",
+        "motion.pause": "暂停动效", "motion.resume": "恢复动效",
+        "sec.projects.title": "项目",
+        "sec.projects.desc": "按问题、职责、方法与结果、收获整理。点击卡片的“详情”可查看更多内容。",
+        "sec.skills.title": "技能", "sec.skills.desc": "基于工具与实际使用经验整理。",
+        "sec.activities.title": "活动记录", "sec.activities.desc": "按时间、职责与收获整理。",
+        "sec.contact.title": "联系", "contact.emailLabel": "邮箱",
+        "contact.notice": "公开页面不会上传学号、家庭住址、密码或 API 密钥。本页所有经历、奖项与时间均为课程练习用的虚构设定。",
+        "footer": "© 2026 李梦汝 · Portfolio Lab 练习页面。",
+        "modal.close": "关闭", "modal.detail": "详情",
+        "projects": {
+          p1: {
+            title: "Byeolsup 校园用电需求预测",
+            tags: ["Python", "Pandas", "SQL", "时间序列"],
+            desc: "一项比赛项目，整理校园建筑各时段用电规律，并对比高峰时段与工作日、周末的差异。",
+            blocks: [
+              ["问题与职责", "校园建筑每小时用电波动较大，我参与了预测未来用电需求的课题，负责数据清洗和星期、时段的规律分析。"],
+              ["方法与结果", "用 Python（Pandas）和 SQL 整理用电数据，以表格归纳星期、时段与气温的关系，并找出高峰时段及工作日/周末差异。"],
+              ["收获与依据", "我学会了按维度拆分数据后更容易看出规律，结果整理为比赛展示材料。"]
+            ]
+          },
+          p2: {
+            title: "Yeoul Data Lab 实习 — 客户行为数据整理",
+            tags: ["SQL", "数据清洗", "报告撰写"],
+            desc: "用 SQL 汇总分散的服务使用记录，协助制作可用于报告的汇总表。",
+            blocks: [
+              ["问题与职责", "服务使用记录分散，难以一眼看清使用流程。我用 SQL 汇总记录并协助制作汇总表。"],
+              ["方法与结果", "整理重复的汇总代码生成报告所需表格，并在统计口径变化时核对表格结果是否正确。"],
+              ["收获与依据", "真实数据存在大量缺失值和格式差异，清洗阶段最为关键。成果已纳入实习报告。"]
+            ]
+          },
+          p3: {
+            title: "Dodam 学习小组 — 经营信息概念与数据整理",
+            tags: ["经营信息学", "学习小组", "发表"],
+            desc: "为把专业概念与数据案例结合理解，每周整理资料并一起练习简单数据集。",
+            blocks: [
+              ["问题与职责", "专业概念难以与数据案例联系起来，于是成立学习小组。我负责整理资料、分享示例数据。"],
+              ["方法与结果", "每周用表格归纳概念，一起处理简单练习数据，并按主题分工发表。"],
+              ["收获与依据", "讲解和分享的过程让概念掌握得更扎实，学习资料保存在共享文档中。"]
+            ]
+          }
+        },
+        "skills": [
+          { title: "Python", desc: "练习用 Pandas 整理数据，查看基础统计量与规律。" },
+          { title: "SQL", desc: "能查询表、聚合与关联记录，生成汇总表。" },
+          { title: "数据可视化", desc: "练习用表格和简单图表归纳时段、星期规律并进行表达。" },
+          { title: "报告与协作", desc: "有将结果整理为文字和表格、在学习小组与比赛中分工协作的经验。" }
+        ],
+        "activities": [
+          { period: "2025.03 – 2025.12", title: "Dodam 学习小组", desc: "整理专业概念学习资料，并与成员分享示例数据集。" },
+          { period: "2026.01 – 2026.02", title: "Yeoul Data Lab 实习", desc: "协助汇总客户行为数据，体会到清洗缺失值与格式差异的重要性。" },
+          { period: "2026.05", title: "Byeolsup 数据挑战赛", desc: "围绕校园用电需求预测主题进行发表。获奖情况为练习用虚构设定。" }
+        ]
+      }
+    };
+
+    /* ===== 현재 언어 상태 ===== */
+    let currentLang = "ko";
+    try {
+      const saved = localStorage.getItem("portfolio-lang");
+      if (saved && I18N[saved]) currentLang = saved;
+    } catch (e) { /* file:// 환경에서 localStorage 차단 가능 */ }
+
+    const dict = () => I18N[currentLang];
+
+    /* ===== 프로젝트 / 스킬 / 활동 렌더링 ===== */
+    const projectGrid = document.getElementById("projectGrid");
+    const skillGrid = document.getElementById("skillGrid");
+    const activityList = document.getElementById("activityList");
+
+    function renderProjects() {
+      const d = dict().projects;
+      projectGrid.innerHTML = Object.keys(d).map(function (key) {
+        const p = d[key];
+        const tags = p.tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join("");
+        return '<article class="card reveal visible">' +
+          '<h3>' + p.title + '</h3>' +
+          '<div class="tag-row">' + tags + '</div>' +
+          '<p>' + p.desc + '</p>' +
+          '<button class="btn" type="button" data-project="' + key + '">' + dict()["modal.detail"] + '</button>' +
+          '</article>';
+      }).join("");
+      projectGrid.querySelectorAll("[data-project]").forEach(function (btn) {
+        btn.addEventListener("click", function () { openProject(btn.dataset.project, btn); });
+      });
+    }
+
+    function renderSkills() {
+      skillGrid.innerHTML = dict().skills.map(function (s) {
+        return '<div class="skill-item reveal visible"><h3>' + s.title + '</h3><p>' + s.desc + '</p></div>';
+      }).join("");
+    }
+
+    function renderActivities() {
+      activityList.innerHTML = dict().activities.map(function (a) {
+        return '<li class="reveal visible">' +
+          '<span class="period">' + a.period + '</span>' +
+          '<h3>' + a.title + '</h3>' +
+          '<p>' + a.desc + '</p></li>';
+      }).join("");
+    }
+
+    function applyStaticI18n() {
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        const key = el.getAttribute("data-i18n");
+        if (dict()[key] !== undefined) el.textContent = dict()[key];
+      });
+      document.documentElement.lang = currentLang === "zh" ? "zh-CN" : currentLang;
+      document.title = currentLang === "en" ? "Lee Mengru Portfolio" : currentLang === "zh" ? "李梦汝 作品集" : "이몽여 포트폴리오";
+      document.querySelectorAll(".lang-switch button").forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+      });
+      motionToggle.textContent = paused ? dict()["motion.resume"] : dict()["motion.pause"];
+    }
+
+    function applyLang(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      try { localStorage.setItem("portfolio-lang", lang); } catch (e) {}
+      applyStaticI18n();
+      renderProjects();
+      renderSkills();
+      renderActivities();
+      if (backdrop.classList.contains("open") && lastTrigger) openProject(lastTrigger.dataset.project, lastTrigger);
+    }
+
+    /* ===== 모달 열기/닫기 ===== */
+    const backdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalClose = document.getElementById("modalClose");
+    let lastTrigger = null;
+
+    function openProject(key, trigger) {
+      const data = dict().projects[key];
+      if (!data) return;
+      lastTrigger = trigger;
+      modalTitle.textContent = data.title;
+      modalBody.innerHTML = data.blocks.map(function (b) {
+        return '<div class="detail-block"><h4>' + b[0] + '</h4><p>' + b[1] + '</p></div>';
+      }).join("");
+      backdrop.classList.add("open");
+      modalClose.focus();
+    }
+
+    function closeModal() {
+      backdrop.classList.remove("open");
+      if (lastTrigger) lastTrigger.focus();
+    }
+
+    modalClose.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", function (e) {
+      if (e.target === backdrop) closeModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+    });
+
+    /* ===== 언어 전환 이벤트 ===== */
+    document.querySelectorAll(".lang-switch button").forEach(function (btn) {
+      btn.addEventListener("click", function () { applyLang(btn.dataset.lang); });
+    });
+
+    /* ===== 스크롤 등장 애니메이션 (IntersectionObserver) ===== */
+    function observeReveal() {
+      const revealEls = document.querySelectorAll(".reveal:not(.visible)");
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.15 });
+        revealEls.forEach(function (el) { io.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add("visible"); });
+      }
+    }
+
+    /* ===== 작업실 움직임 (.scene-motion) ===== */
+    const scene = document.querySelector(".scene-art");
+    const motionToggle = document.getElementById("motionToggle");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
+
+    let paused = false;
+    let rafId = null;
+    let startTime = performance.now();
+    let mouseX = 0; // -1 ~ 1
+
+    function applyMotion(now) {
+      if (paused || reducedMotion.matches) return;
+
+      const t = (now - startTime) / 1000;
+      // 7초 주기, 위아래 약 5px 부유
+      const floatY = Math.sin(t * 2 * Math.PI / 7) * 5;
+      // 스크롤 시 최대 20px 위로 이동
+      const scrollUp = Math.min(window.scrollY / 800, 1) * 20;
+      // 터치 환경에서는 마우스 추적 끔
+      const mx = coarsePointer.matches ? 0 : mouseX;
+      const tx = mx * 8;
+      const rot = mx * 4; // 기울기 최대 4도
+
+      scene.style.transform =
+        "translate3d(" + tx + "px, " + (floatY - scrollUp) + "px, 0) rotate(" + rot + "deg)";
+
+      rafId = requestAnimationFrame(applyMotion);
+    }
+
+    function startMotion() {
+      if (paused || reducedMotion.matches) return;
+      cancelAnimationFrame(rafId);
+      startTime = performance.now();
+      rafId = requestAnimationFrame(applyMotion);
+    }
+
+    function stopMotion() {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
+    /* ===== 배경 꽃잎 낙하 ===== */
+    const PETAL_COLORS = ["#f7a8b0", "#fffdf8", "#f5b942", "#8fe0b6", "#8fcfe8", "#c9b8f0"];
+    let petalLayer = null;
+
+    function buildPetals() {
+      if (petalLayer) petalLayer.remove();
+      petalLayer = null;
+      if (reducedMotion.matches) return;
+      const isSmall = coarsePointer.matches || window.innerWidth < 600;
+      const count = isSmall ? 8 : 14;
+      petalLayer = document.createElement("div");
+      petalLayer.setAttribute("aria-hidden", "true");
+      petalLayer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;";
+      for (let i = 0; i < count; i++) {
+        const petal = document.createElement("div");
+        petal.className = "petal";
+        const size = 10 + Math.random() * 8;
+        const dur = 12 + Math.random() * 9;
+        const delay = -Math.random() * 18;
+        const sway = 3 + Math.random() * 2.5;
+        const color = PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)];
+        petal.style.left = Math.random() * 100 + "vw";
+        petal.style.setProperty("--size", size + "px");
+        petal.style.setProperty("--dur", dur + "s");
+        petal.style.setProperty("--delay", delay + "s");
+        petal.style.setProperty("--sway", sway + "s");
+        petal.style.setProperty("--petal-color", color);
+        const inner = document.createElement("div");
+        inner.className = "petal-inner";
+        petal.appendChild(inner);
+        petalLayer.appendChild(petal);
+      }
+      document.body.appendChild(petalLayer);
+    }
+
+    // 마우스 따라 이동 (PC 환경만)
+    window.addEventListener("mousemove", function (e) {
+      if (coarsePointer.matches) return;
+      const rect = scene.getBoundingClientRect();
+      mouseX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+    });
+
+    // 탭이 숨겨지면 애니메이션 멈춤
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        stopMotion();
+      } else if (!paused) {
+        startMotion();
+      }
+    });
+
+    // 움직임 멈춤 / 다시 시작 버튼
+    motionToggle.addEventListener("click", function () {
+      paused = !paused;
+      motionToggle.setAttribute("aria-pressed", String(paused));
+      motionToggle.textContent = paused ? dict()["motion.resume"] : dict()["motion.pause"];
+      if (paused) {
+        stopMotion();
+      } else {
+        startMotion();
+      }
+    });
+
+    // prefers-reduced-motion 변경 대응
+    reducedMotion.addEventListener("change", function () {
+      if (reducedMotion.matches) {
+        stopMotion();
+        scene.style.transform = "none";
+      } else if (!paused) {
+        startMotion();
+      }
+      buildPetals();
+    });
+
+    /* ===== 초기화 ===== */
+    applyStaticI18n();
+    renderProjects();
+    renderSkills();
+    renderActivities();
+    observeReveal();
+    if (!reducedMotion.matches) startMotion();
+    buildPetals();
+  </script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
